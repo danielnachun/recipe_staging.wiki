@@ -19,7 +19,7 @@ This is not intended to be a comprehensive guide to software distribution, just 
 |Lua|Interpreted/byte compiled|[LuaRocks](https://luarocks.org)|
 |Shell|Interpreted|N/A|Submit directly to Conda
 |JDK (Java, Scala, Groovy, )|Byte compiled|[Maven Central Repository](https://central.sonatype.org)|
-|.NET (C#, F#)|Byte compiled|[NuGet](https://www.nuget.org)|
+|.NET CLR (C#, F#)|Byte compiled|[NuGet](https://www.nuget.org)|
 |C|Compiled|N/A|Submit directly to Conda
 |C++|Compiled|N/A|Submit directly to Conda
 |Fortran|Compiled|N/A|Submit directly to Conda
