@@ -23,3 +23,17 @@ This page is intended as a repository of knowledge I have accumulated making `co
 ### General advice
 - If you are developing a tool in R, use the guidelines in https://r-pkgs.org (and the guidelines at https://contributions.bioconductor.org/index.html if it is a genomics/bioinformatics tool) to make it into a proper R package.  Do not just upload some R scripts - this will make your tool much easier to use.
 - Package in CRAN and Bioconductor are constantly tested to make sure they work with the latest version of their dependencies, so you should rarely if ever have issues with dependency compatibility.
+
+## C/C++
+### Build systems
+- `autotools` consists of several tools designed to create a `Makefile` for use with GNU `make`.  
+   - The `autoconf` tool takes as input a `configure.ac` (or the now deprecated `configure.in`) that is converted into a `configure` script.
+   - The `automake` tool takes as input a `Makefile.am` and produces a `Makefile.in`.
+   - The `configure` script produced by `autoconf` is used at build time to generate a `Makefile` from `Makefile.in`.
+   - I consider this a purely legacy build system that no new project should ever use, and any actively maintained project should seek to migrate away from it as quickly as possible.  
+   - It was designed to solve a set of problems that are almost wholly irrelevant to modern computing, such as support for a wide range of UNIX implementations other than Linux and macOS (such as various flavors of BSD and commercial UNIX systems) as well handling quirks for many obscure, niche hardware architectures that are now confined to hobbyist or legacy enterprise usage.     
+   - It also has very poor support for native builds on Windows and this is unlikely to be improved.
+- CMake was originally developed by Kitware for building VTK, but is now widely used in many other projects, particularly those that use C++.  It can generate output for several build tools include `make`, `ninja` and Visual Studio.
+   - Legacy CMake has some cruft as well (nowhere near as bad as `autotools`), but as of version 3, is an excellent choice for a modern build system as it seamlessly supports Linux, macOS and Windows and has a well-designed system for finding dependencies.  
+   - The default generator format on Linux and macOS is a `Makefile` for `make` and on Windows a `.vcxproj` file for Visual Studio.  You should use `ninja` as the target (specified with `-G Ninja`) on all OSes instead of these defaults, although there may be some corner cases where `.vcxproj` files may be needed on Windows.
+- `meson`/`ninja` is the newest build system in widespread use for C/C++ - `meson` is analagous to CMake in that 
