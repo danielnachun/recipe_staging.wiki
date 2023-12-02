@@ -18,7 +18,7 @@ This is not intended to be a comprehensive guide to software distribution, just 
 |Ruby|Interpreted/byte compiled|[RubyGems](https://rubygems.org)|
 |Lua|Interpreted/byte compiled|[LuaRocks](https://luarocks.org)|
 |Shell|Interpreted|N/A|Submit directly to Conda
-|JDK (Java, Scala, Groovy, )|Byte compiled|[Maven Central Repository](https://central.sonatype.org)|
+|JDK (Java, Scala, Groovy and others)|Byte compiled|[Maven Central Repository](https://central.sonatype.org)|
 |.NET CLR (C#, F#)|Byte compiled|[NuGet](https://www.nuget.org)|
 |C|Compiled|N/A|Submit directly to Conda
 |C++|Compiled|N/A|Submit directly to Conda
