@@ -51,7 +51,7 @@ This page is intended as a repository of knowledge I have accumulated making `co
    - `libclang` for Clang API
    - `libunwind` for unwind support in Clang and Flang
    - `libstdc++`
-`libc++` for the C++ standard library
+   - `libc++` for the C++ standard library
    - `libgfortran` for GNU Fortran standard library
    - `libflang` for the Flang Fortran standard library
    - `libojbc` for the Objective-C standard library
