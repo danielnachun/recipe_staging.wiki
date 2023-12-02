@@ -24,16 +24,19 @@ This page is intended as a repository of knowledge I have accumulated making `co
 - If you are developing a tool in R, use the guidelines in https://r-pkgs.org (and the guidelines at https://contributions.bioconductor.org/index.html if it is a genomics/bioinformatics tool) to make it into a proper R package.  Do not just upload some R scripts - this will make your tool much easier to use.
 - Package in CRAN and Bioconductor are constantly tested to make sure they work with the latest version of their dependencies, so you should rarely if ever have issues with dependency compatibility.
 
-## C/C++
+## C/C++/Objective-C/Fortran
 ### Build systems
-- `autotools` consists of several tools designed to create a `Makefile` for use with GNU `make`.  
+- GNU `autotools` is a configuration system consisting of several tools designed to create a `Makefile` for use with GNU `make`.  
    - The `autoconf` tool takes as input a `configure.ac` (or the now deprecated `configure.in`) that is converted into a `configure` script.
    - The `automake` tool takes as input a `Makefile.am` and produces a `Makefile.in`.
    - The `configure` script produced by `autoconf` is used at build time to generate a `Makefile` from `Makefile.in`.
    - I consider this a purely legacy build system that no new project should ever use, and any actively maintained project should seek to migrate away from it as quickly as possible.  
    - It was designed to solve a set of problems that are almost wholly irrelevant to modern computing, such as support for a wide range of UNIX implementations other than Linux and macOS (such as various flavors of BSD and commercial UNIX systems) as well handling quirks for many obscure, niche hardware architectures that are now confined to hobbyist or legacy enterprise usage.     
    - It also has very poor support for native builds on Windows and this is unlikely to be improved.
-- CMake was originally developed by Kitware for building VTK, but is now widely used in many other projects, particularly those that use C++.  It can generate output for several build tools include `make`, `ninja` and Visual Studio.
+- CMake is a configuration tool originally developed by Kitware for building VTK, but is now widely used in many other projects, particularly those that use C++.  It can generate output for several build tools include `make`, `ninja` and Visual Studio.
    - Legacy CMake has some cruft as well (nowhere near as bad as `autotools`), but as of version 3, is an excellent choice for a modern build system as it seamlessly supports Linux, macOS and Windows and has a well-designed system for finding dependencies.  
    - The default generator format on Linux and macOS is a `Makefile` for `make` and on Windows a `.vcxproj` file for Visual Studio.  You should use `ninja` as the target (specified with `-G Ninja`) on all OSes instead of these defaults, although there may be some corner cases where `.vcxproj` files may be needed on Windows.
-- `meson`/`ninja` is the newest build system in widespread use for C/C++ - `meson` is analagous to CMake in that 
+   - CMake also provides CUnit, which can be used as a replacement for `make test` for simple unit testing of code.
+- `meson` is one of newest configuration tools in widespread use for C/C++.  Like CMake it can target several different build tools, with the preferred and default target being `ninja`.  It has excellent cross platform support but because it is relatively new tool it may still have some limitations compared to CMake.
+- GNU `make` is a build tool that actually calls the compiler.  Like `autotools`, I consider this a legacy tool as the Makefile syntax is hard to understand and filled with lots of cruft and support for Windows is very poor.  Unfortunately some developers try to hand write Makefiles, and this is arguably an even worse idea than using `autotools` to generate the Makefile
+- `ninja` is a newer build tool that I consider a replacement of Make.  It has excellent support across Linux, macOS and Windows and integrates very nicely with both CMake and `meson`.  It is still a poor idea to hand write a Ninjafile, but this does not seem to happen as developers always seem to use `ninja` in conjunction with CMake or `meson`.
