@@ -40,3 +40,24 @@ This page is intended as a repository of knowledge I have accumulated making `co
 - `meson` is one of newest configuration tools in widespread use for C/C++.  Like CMake it can target several different build tools, with the preferred and default target being `ninja`.  It has excellent cross platform support but because it is relatively new tool it may still have some limitations compared to CMake.
 - GNU `make` is a build tool that actually calls the compiler.  Like `autotools`, I consider this a legacy tool as the Makefile syntax is hard to understand and filled with lots of cruft and support for Windows is very poor.  Unfortunately some developers try to hand write Makefiles, and this is arguably an even worse idea than using `autotools` to generate the Makefile
 - `ninja` is a newer build tool that I consider a replacement of Make.  It has excellent support across Linux, macOS and Windows and integrates very nicely with both CMake and `meson`.  It is still a poor idea to hand write a Ninjafile, but this does not seem to happen as developers always seem to use `ninja` in conjunction with CMake or `meson`.
+### Example recipes
+- Example recipes using `autotools`:
+- Example recipes using CMake:
+- Example recipes using `meson`:
+### General advice
+- All of these languages are quite old and were created in an era in which package management was not a significant design consideration.  Compared to newer systems programming languages like Go and Rust, package management for C/C++/Objective-C/Fortran is not standardized and can be very challenging to deal with for new users.
+- The compilers ship with several libraries used by most if not all programs built with them:
+   - `libgcc` for the GCC API and `unwind` support
+   - `libclang` for Clang API
+   - `libunwind` for unwind support in Clang and Flang
+   - `libstdc++`
+`libc++` for the C++ standard library
+   - `libgfortran` for GNU Fortran standard library
+   - `libflang` for the Flang Fortran standard library
+   - `libojbc` for the Objective-C standard library
+   - The C standard library is provided by `glibc` on Linux, `libSystem` on macOS and either `msvcrt` or `ucrt` on Windows.
+- There are many different causes of build failures and I will only describe the most common ones here:
+   - Missing headers: One of the most common cause of a build failure is that the compiler cannot find a header file.  The error will say that the compiler could not find a file ending in `.h` (C, C++, Objective-C), `.hpp` (C++) or `.f`/`.for`/other extensions starting with `.f` (Fortran).  This occurs because the compiler only searches specific paths for header files.  These paths are:
+       - The folder containing the source
+       - The headers provided by the libraries shipped by the compiler: 
+       - Some default paths (on UNIX at least): -
