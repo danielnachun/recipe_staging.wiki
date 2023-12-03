@@ -121,3 +121,25 @@ This page is intended as a repository of knowledge I have accumulated making `co
 - Very few JDK packages interface with native code directly (even less so that the Python, Perl, Ruby and Lua), so most packages are technically `noarch`.  However, most JDK packages also require different wrapper scripts (shell scripts on macOS and Linux, batch files on Windows), which complicates determining if they are `noarch`.  NOTE: I am seeking to get clearer answers from `conda-forge` about this and will update this note when I do.
 - Building `.jar` files rarely fails, but when it does, it usually because the package needs to be built with an older version of the JDK, typically an LTS release.  Currently the LTS versions that are actively supported are versions 11 and 17.
 - A growing number of JDK packages are seeking to target native binaries using the `native-image` tool that is part of GraalVM.  This tool is able to build standalone native binaries that require no JDK and only dynamically link to `zlib`. The GraalVM infrastructure is not yet in `conda-forge` but I am hoping to add it.  The only tweak it requires is to add the argument `--native-compiler-options="-L${PREFIX}/lib"` to the arguments to `native-image` so `zlib` can be found on Linux.  Unfortunately the build system used from some packages does not provide any easy way to add this argument.  Ideally recipes should directly invoke `native-image` and just use the build system to get a unified `.jar`.
+
+## NodeJS
+
+## Ruby
+
+## Lua
+
+## .NET
+
+## Shell scripts
+
+## Go
+
+## Rust
+
+## D
+
+## Haskell
+
+## OCaml
+
+
