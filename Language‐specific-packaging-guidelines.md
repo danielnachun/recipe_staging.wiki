@@ -119,27 +119,89 @@ This page is intended as a repository of knowledge I have accumulated making `co
 ### Example recipes
 ### General advice
 - Very few JDK packages interface with native code directly (even less so that the Python, Perl, Ruby and Lua), so most packages are technically `noarch`.  However, most JDK packages also require different wrapper scripts (shell scripts on macOS and Linux, batch files on Windows), which complicates determining if they are `noarch`.  NOTE: I am seeking to get clearer answers from `conda-forge` about this and will update this note when I do.
+- An additional rare complication is that some JDK packages do have native dependencies, and some build tools unfortunately download precompiled versions of these dependencies.  These native dependencies should be packaged separately and the prebuilt copies deleted and replaced with symlinks to the `conda`-built versions.
+- Scala packages in particular often seem to expect that they are being built in a `git` clone rather than a simple source archive, often necessitating the use of the `git_url` and `git_rev` method for retriving the source.
 - Building `.jar` files rarely fails, but when it does, it usually because the package needs to be built with an older version of the JDK, typically an LTS release.  Currently the LTS versions that are actively supported are versions 11 and 17.
 - A growing number of JDK packages are seeking to target native binaries using the `native-image` tool that is part of GraalVM.  This tool is able to build standalone native binaries that require no JDK and only dynamically link to `zlib`. The GraalVM infrastructure is not yet in `conda-forge` but I am hoping to add it.  The only tweak it requires is to add the argument `--native-compiler-options="-L${PREFIX}/lib"` to the arguments to `native-image` so `zlib` can be found on Linux.  Unfortunately the build system used from some packages does not provide any easy way to add this argument.  Ideally recipes should directly invoke `native-image` and just use the build system to get a unified `.jar`.
 
 ## NodeJS
-
+### Build systems
+- All NodeJS packages are built with the `npm` package manager provided by `node`.  Javascript and its derivatives are interpreted languages so they do not need compilation and should be `noarch`.  However, like JDK packages they need a wrapper script and it is not clear to me how to generates this in platform-specific manner.
+### Example recipes
+### General advice
+- Some NodeJS packages require `typescript` to build.  An indicator that this may be necessary is that that source archive contains a `tsconfig.json` file.  The command `npm install --save-dev @types/node` must be run before `npm pack` in these cases.
+- Some NodeJS packages include a `prepare` script in the `package.json` file that is not ignored by the `--ignore-scripts` flag of `npm pack` that can cause the build to fail.  It can be deleted with `jq` using `jq "del(.script.prepare)"` as seen in this [example](https://github.com/danielnachun/recipe_staging/blob/main/spectral-cli/build.sh).
 ## Ruby
-
+### Build systems
+- All Ruby packages are built with the `gem` command provided by `ruby`.  Pure Ruby packages should be `noarch`, while packages with embedded C code will be platform specific.
+### Example recipes
+### General advice
+- Some Ruby packages with native C code will need `CPPFLAGS`, `CFLAGS` or `LDFLAGS` set with `export`.
+- Ruby packages that produce executables need the `--bindir` argument. Currently I have been using a hack to make this work when setting this argument to `${PREFIX}/libexec/${PKG_NAME}/bin`, but this will probably be changed in to just `${PREFIX}/bin` in the future.
 ## Lua
-
+### Build systems
+- All Lua packages are currently installed using the `luarocks` tool. This is a separate tool from `lua` that is a build-only dependency.  Pure Lua packages should be `noarch` and packages with embedded C code will be platform-specific.
+### Example recipes
+### General advice
+- There is currently some uncertainty about how to build packages for both `luajit-openresty` and `lua`.  `luajit-openresty` is a JIT compiler for Lua derived from Lua 5.1 with some features from newer Lua versions added in.  `lua` itself is now on 5.4 so packages built for `luajit-openresty` and `lua` are not compatible with each other.  I will update when this has been resolved in conda-forge.
 ## .NET
-
+### Build systems
+- The most standard way to build packages for C# and F# is to use `dotnet publish` and to supply it the path to `.csproj` or `.fsproj` file.  This approach is essentially a one line installation, although on occasion `dotnet tool restore` needs to be run first.
+- `cake` is used as build tool primarily for C# projects.
+- `fake` is an F# equivalent to `cake` for `F#`, although it is unclear to me if the two tools can be used interchangeably for both languages.
+- `nuke` is another build tool that seems to be used for both C# and F# projects.
+- NuGet is a package manager for C# and F# tools and dependencies.
+- `paket` is an alternative package manager that seems to be used primarily by F# projects.
+### Example recipes
+### General advice
+- For most CLI tools, only one `.csproj` or `.fsproj` is used for installing the tool.  Many other `.csproj` and `.fsproj` files may be present in other folders in the source tree but they are often libraries or testing tools that will automatically be built if needed.
+- Most packages will create a native binary that calls `dotnet run` internally.  Note that these binaries still require the .NET runtime to function but do not require a wrapper script.  A few projects do need a wrapper script that uses `dotnet` exec to call the main .dll file.
+- Most packages expect to be built in a `git` clone rather than a source archive.  This necessitates using the `git_url` and `git_rev` approach for getting the source code.
+- The supported versions of the .NET runtime for a package come from the `<TargetFrameworks>` key of the `.csproj` or `.fsproj` file.  If this does not include the current version of .NET, you can try to edit it to included that version (EXAMPLE), though rarely the package may fail to build if in includes code that is actually incompatible with the newer version of .NET.  If multiple versions are included in `<TargetFrameworks>`, `dotnet publish` will fail to build unless `--framework` is passed as an argument.
+- Some `.csproj` or `.fsproj` files will specify `<RuntimeFrameworkVersion>` and `<RuntimeIdentifier>` keys that can restrict the .NET version and platform, respectively. These can be deleted to eliminate this restriction (EXAMPLE) and the `--runtime` argument should not be used unless cross-compiling.
 ## Shell scripts
-
+### Build systems
+- No specific build system is really needed for shell scripts, although some tools use Makefiles.  As shell scripts inherently need a UNIX shell, they cannot run natively on Windows and need a wrapper batch script to run them with a proper shell.
+### Example recipes
+### General advice
+- The shebang in a shell script should always be `#/usr/bin/env bash` or `#!/usr/bin/env sh`.  Hardcoded paths like `#!/bin/bash` and `#!/usr/bin/bash` are not portable across different systems where the desired shell may not be installed in that location.  It may even be installed by `conda`!
 ## Go
-
+### Build systems
+- All Go packages are now built with the `go build` command which uses Go modules and is provided by `go`.  A number of build tools were developed earlier in the Go ecosystem but these are all now deprecated and should not be used.
+### Example recipes
+### General advice
+- If a package has not been updated to use Go modules, the `go mod` commands can be used to create a Go module from the configuration used by most of the now deprecated build systems previously used for Go.  See examples above.
+- In pure Go packages, `CGO_ENABLED` should be set to 0 so that a C compiler is not needed to build.  Go packages which actually do included embedded C should not set this to 0 as the default is for it to be enabled.
+- There is currently a bizarre bug in `go-licenses` that affects a small number of packages where the `save_path` is incorrectly to set to a directory with the prefix repeated many times rather than the correct path.  The cause of this unknown and I will update this when it is resolved. 
+- For a small number of packages, some dependencies are missing a license file or have structured their code in such a way that the license is not detectable by `go-licenses`.  This will cause `go-licenses` to fail with an error, and the repositories must be ignored with the `--ignore` flag.
+- In some packages some submodules of the package itself are incorrectly picked up by `go-licenses` as external dependencies and it fails because it cannot detect their licenses.  The `--ignore` flag should be used to ignore the repository as its license will already be added by `conda`.
 ## Rust
-
+### Build systems
+- All Rust packages are built using the `cargo install` command that comes with `rust`.  
+### Example recipes
+### General advice
+- Rust packages with C/C++ dependencies may require additional build tools such as `make` and `bintools` and sometimes specifically `llvm`, even on Linux.
 ## D
-
+### Build systems
+- Many D packages use `dub`, a dedicated package manager for D that is packages separately from the compilers.
+- Other D packages use `make` akin what is done for C/C++/Objective-C
+### Example recipes
+### General advice
+- Currently the `dmd` compiler only supports x86 architectures, so D packages in Conda are built with `ldc`, which supports ARM and PowerPC.
 ## Haskell
-
+### Build systems
+- The standard tool for building Haskell packages is `cabal`, which is separate from GHC. It handles both dependency management and compilation.
+- In the future, `runhaskell` that is provided by GHC should be used instead, and each dependency should be built as separate package.  However this will require a significant overhaul of Haskell infrastructure in `conda-forge` so that it can properly identify which versions of GHC are compatible with a package.
+- Some packages in `conda-forge` are currently using Stack instead of `cabal`. This is not a good solution as it requires building a GHC compiler from source and is thus very slow!
+### Example recipes
+### General advice
+- GHC does not guarantee much API stability between major versions, so many Haskell packages are very picky about which versions of GHC they can support.  In theory their dependency requirements should make it easy to figure out exactly which versions of GHC are supported, but this is currently not implemented.
 ## OCaml
-
-
+### Build systems
+- A fair number of OCaml packages use `make`.
+- `dune` is also used as build tool for some packages.
+- The `ocaml` compiler also comes with a `build` command that can be used for some packages.
+- `opam` is both a dependency manager and installation tool.  By default it installs a copy of the `ocaml` compiler for the current installation and compiles all dependencies from source.  This is not desirable behavior within Conda, but the `opam-install` command can be used separately to install packages already built with the above build tools.
+### Example recipes
+### General advice
+- Many OCaml packages are very picky about the version of the Ocaml compiler they can use because OCaml does not have much API stability between releases.  The infrastructure to figure the compatible versions of the compiler for a given package are not set up yet.
