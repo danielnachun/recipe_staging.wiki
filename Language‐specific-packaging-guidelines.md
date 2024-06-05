@@ -175,12 +175,14 @@ This page is intended as a repository of knowledge I have accumulated making `co
 - There is currently a bizarre bug in `go-licenses` that affects a small number of packages where the `save_path` is incorrectly to set to a directory with the prefix repeated many times rather than the correct path.  The cause of this unknown and I will update this when it is resolved. 
 - For a small number of packages, some dependencies are missing a license file or have structured their code in such a way that the license is not detectable by `go-licenses`.  This will cause `go-licenses` to fail with an error, and the repositories must be ignored with the `--ignore` flag.
 - In some packages some submodules of the package itself are incorrectly picked up by `go-licenses` as external dependencies and it fails because it cannot detect their licenses.  The `--ignore` flag should be used to ignore the repository as its license will already be added by `conda`.
+- Like other statically linked native languages, dynamic linking is probably either not possible or not useful because of aggressive use of inlining for optimization.  This likely means it will always be necessary to build all dependencies from source.
 ## Rust
 ### Build systems
 - All Rust packages are built using the `cargo install` command that comes with `rust`.  
 ### Example recipes
 ### General advice
 - Rust packages with C/C++ dependencies may require additional build tools such as `make` and `bintools` and sometimes specifically `llvm`, even on Linux.
+- Like other statically linked native languages, dynamic linking is probably either not possible or not useful because of aggressive use of inlining for optimization.  This likely means it will always be necessary to build all dependencies from source.
 ## D
 ### Build systems
 - Many D packages use `dub`, a dedicated package manager for D that is packages separately from the compilers.
@@ -191,7 +193,8 @@ This page is intended as a repository of knowledge I have accumulated making `co
 ## Haskell
 ### Build systems
 - The standard tool for building Haskell packages is `cabal`, which is separate from GHC. It handles both dependency management and compilation.
-- In the future, `runhaskell` that is provided by GHC should be used instead, and each dependency should be built as separate package.  However this will require a significant overhaul of Haskell infrastructure in `conda-forge` so that it can properly identify which versions of GHC are compatible with a package.
+- ~~In the future, `runhaskell` that is provided by GHC should be used instead, and each dependency should be built as separate package.  However this will require a significant overhaul of Haskell infrastructure in `conda-forge` so that it can properly identify which versions of GHC are compatible with a package.~~
+- The above point is _probably_ incorrect after more research.  Like other statically linked native languages, in Haskell dynamic linking is not useful because of aggressive use of inlining for optimization.  This likely means it will always be necessary to build all dependencies from source. 
 - Some packages in `conda-forge` are currently using Stack instead of `cabal`. This is not a good solution as it requires building a GHC compiler from source and is thus very slow!
 ### Example recipes
 ### General advice
@@ -205,3 +208,4 @@ This page is intended as a repository of knowledge I have accumulated making `co
 ### Example recipes
 ### General advice
 - Many OCaml packages are very picky about the version of the Ocaml compiler they can use because OCaml does not have much API stability between releases.  The infrastructure to figure the compatible versions of the compiler for a given package are not set up yet.
+- Like other statically linked native languages, dynamic linking is probably either not possible or not useful because of aggressive use of inlining for optimization.  This likely means it will always be necessary to build all dependencies from source.
