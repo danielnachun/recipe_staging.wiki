@@ -123,6 +123,14 @@ This page is intended as a repository of knowledge I have accumulated making `co
 - Scala packages in particular often seem to expect that they are being built in a `git` clone rather than a simple source archive, often necessitating the use of the `git_url` and `git_rev` method for retriving the source.
 - Building `.jar` files rarely fails, but when it does, it usually because the package needs to be built with an older version of the JDK, typically an LTS release.  Currently the LTS versions that are actively supported are versions 11 and 17.
 - A growing number of JDK packages are seeking to target native binaries using the `native-image` tool that is part of GraalVM.  This tool is able to build standalone native binaries that require no JDK and only dynamically link to `zlib`. The GraalVM infrastructure is not yet in `conda-forge` but I am hoping to add it.  The only tweak it requires is to add the argument `--native-compiler-options="-L${PREFIX}/lib"` to the arguments to `native-image` so `zlib` can be found on Linux.  Unfortunately the build system used from some packages does not provide any easy way to add this argument.  Ideally recipes should directly invoke `native-image` and just use the build system to get a unified `.jar`.
+- Maven provides a plugin to download licenses of dependencies described in a Maven pom.xml - it can be can called with this command `mvn license:download-licenses -Dgoal=download-licenses`.
+- For projects that do provide a `pom.xml`, most build systems provide some way to generate one:
+   - sbt: use `sbt makePom` - note this will create `.pom` files, which need to be renamed to `pom.xml`.  Often more than one file is created, require multiple calls to Maven for each `pom.xml` to get all the licenses
+   - leiningen: use `lein pom` - this appears to make a single `pom.xml`
+   - mill: use `mill PKG_NAME[SUBPACKAGE].publishM2local` - for some packages you just use `PKG_NAME[].publishM2local` as there is no subpackage
+   - ivy: use `ivy -makepom ${SRC_DIR}/pom.xml -properties ${SRC_DIR}/version.properties` - the `version.properties` file must be provided to fill in variables in the POM template for dependency versions
+   - gradle: gradle does not seem to provide a uniform way to automatically generate `pom.xml` files from the CLI. However, `gradle` projects typically have a way use the `maven-publish` plugin, but the name of the task will vary by project.
+   - ant: ant is not normally used to download dependencies and most projects built with `ant` don't have any dependencies, or bundle them in unusual ways.  There does not appear to be a way to generate a `pom.xml` from an `ant` only project.
 
 ## NodeJS
 ### Build systems
@@ -159,6 +167,7 @@ This page is intended as a repository of knowledge I have accumulated making `co
 - Most packages expect to be built in a `git` clone rather than a source archive.  This necessitates using the `git_url` and `git_rev` approach for getting the source code.
 - The supported versions of the .NET runtime for a package come from the `<TargetFrameworks>` key of the `.csproj` or `.fsproj` file.  If this does not include the current version of .NET, you can try to edit it to included that version (EXAMPLE), though rarely the package may fail to build if in includes code that is actually incompatible with the newer version of .NET.  If multiple versions are included in `<TargetFrameworks>`, `dotnet publish` will fail to build unless `--framework` is passed as an argument.
 - Some `.csproj` or `.fsproj` files will specify `<RuntimeFrameworkVersion>` and `<RuntimeIdentifier>` keys that can restrict the .NET version and platform, respectively. These can be deleted to eliminate this restriction (EXAMPLE) and the `--runtime` argument should not be used unless cross-compiling.
+- The `nuget-license` package provides a simple to way to download the licenses for all the dependencies used by the project - these dependencies are all copied into the project, rather than being separate packages. This may become unnecessary if Conda is better able to support .NET libraries.
 ## Shell scripts
 ### Build systems
 - No specific build system is really needed for shell scripts, although some tools use Makefiles.  As shell scripts inherently need a UNIX shell, they cannot run natively on Windows and need a wrapper batch script to run them with a proper shell.
@@ -199,6 +208,7 @@ This page is intended as a repository of knowledge I have accumulated making `co
 ### Example recipes
 ### General advice
 - GHC does not guarantee much API stability between major versions, so many Haskell packages are very picky about which versions of GHC they can support.  In theory their dependency requirements should make it easy to figure out exactly which versions of GHC are supported, but this is currently not implemented.
+- The `cabal-plan` package provides a simple way to copy all the licenses for the statically linked dependencies.
 ## OCaml
 ### Build systems
 - A fair number of OCaml packages use `make`.
@@ -209,3 +219,4 @@ This page is intended as a repository of knowledge I have accumulated making `co
 ### General advice
 - Many OCaml packages are very picky about the version of the Ocaml compiler they can use because OCaml does not have much API stability between releases.  The infrastructure to figure the compatible versions of the compiler for a given package are not set up yet.
 - Like other statically linked native languages, dynamic linking is probably either not possible or not useful because of aggressive use of inlining for optimization.  This likely means it will always be necessary to build all dependencies from source.
+- The `odig` package provides a simple way to copy all the licenses for the statically linked dependencies.
